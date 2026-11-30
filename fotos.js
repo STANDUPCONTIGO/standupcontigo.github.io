@@ -68,3 +68,10 @@ function medidasAprox(g, size){
   }
   return null;
 }
+
+// Ropa casual: [para (V/M), prenda como en el menú, nombre, foto]
+const CASUAL_ITEMS = [
+  ['M', 'Chaqueta', 'Chaqueta de jean beige', 'cas-m-1'],
+  ['M', 'Pantalón', 'Pantalón cargo café', 'cas-m-1']
+];
+const casualItems = (sex, g) => CASUAL_ITEMS.filter(x => x[0] === sex && x[1] === g).map(x => [x[1], x[2], x[3]]);

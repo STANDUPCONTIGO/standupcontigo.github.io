@@ -251,7 +251,7 @@ function trail(){
   return '<nav class="trail" aria-label="Pasos">' + t.join('') + '</nav>';
 }
 const label = (small, big) => '<div class="label"><div><small>' + small + '</small><h1>' + big + '</h1></div></div>';
-const phImg = (f, alt, school) => '<div class="ph' + (f ? ' has' : '') + '"><i>' + esc(SNAME[school]) + '</i>' +
+const phImg = (f, alt, school) => '<div class="ph' + (f ? ' has' : '') + '">' + (school ? '<i>' + esc(SNAME[school]) + '</i>' : '') +
   (f ? '<img loading="lazy" src="fotos/' + f + '.jpg" alt="' + esc(alt) + '">' : '<span aria-hidden="true">' + esc(alt.charAt(0)) + '</span>') + '</div>';
 const ph = i => phImg(photoFor(i.school, i.g, i.sex, seen[i.k] > 1 ? i.n : 0), title(i), i.school);
 const sizeButtons = (sizes, patchFor) => {
@@ -350,7 +350,7 @@ const VIEWS = {
   },
   cgarments(){
     return label('Ropa casual · ' + GNAME[S.sex], '¿Qué prenda buscas?') + CASUAL[S.sex].map(([lb, list]) =>
-      '<div class="group"><h2>' + lb + '</h2><div class="garments">' + list.map(g => '<button ' + go_({view:'csizes', cg:g, size:null}) + '><b>' + esc(g) + '</b></button>').join('') + '</div></div>').join('');
+      '<div class="group"><h2>' + lb + '</h2><div class="garments">' + list.map(g => { const its = casualItems(S.sex, g); return '<button ' + go_({view:'csizes', cg:g, size:null}) + '>' + (its.length ? '<img loading="lazy" src="fotos/' + its[0][2] + '.jpg" alt="">' : '') + '<b>' + esc(g) + '</b>' + (its.length ? '<span>' + its.length + (its.length === 1 ? ' modelo' : ' modelos') + '</span>' : '') + '</button>'; }).join('') + '</div></div>').join('');
   },
   csizes(){
     let h = label('Ropa casual · ' + esc(S.cg), '¿Qué talla necesitas?');
@@ -359,8 +359,12 @@ const VIEWS = {
   },
   cresult(){
     const msg = 'Hola STAND UP, busco ' + S.cg.toLowerCase() + ' (ropa casual) para ' + GNAME[S.sex].toLowerCase() + ', talla ' + S.size + '. ¿Qué modelos tienen?';
+    const its = casualItems(S.sex, S.cg);
+    const ask = nm => 'Hola STAND UP, quiero ' + nm.toLowerCase() + ' (ropa casual) para ' + GNAME[S.sex].toLowerCase() + ', talla ' + S.size + '. ¿La tienen y a qué precio?';
     return label('Ropa casual · ' + GNAME[S.sex] + ' · talla ' + esc(S.size), esc(S.cg)) +
-      '<section class="glass solo"><p class="lead">Estamos subiendo la ropa casual al catálogo. Escríbenos y te mandamos fotos y precios de lo que tenemos en tu talla.</p>' +
+      (its.length ? '<div class="cards">' + its.map(([, nm, f]) => '<a class="card glass" style="text-decoration:none" target="_blank" rel="noopener" href="' + waLink(ask(nm)) + '">' +
+        phImg(f, nm, null) + '<div class="tx"><span class="nm">' + esc(nm) + '</span><span class="noprice">Talla ' + esc(S.size) + ' · Consultar precio por WhatsApp</span></div></a>').join('') + '</div>' : '') +
+      '<section class="glass solo"><p class="lead">' + (its.length ? '¿Buscas otro modelo? Escríbenos y te mandamos fotos y precios de lo que tenemos en tu talla.' : 'Estamos subiendo la ropa casual al catálogo. Escríbenos y te mandamos fotos y precios de lo que tenemos en tu talla.') + '</p>' +
       '<a class="btn wa full" target="_blank" rel="noopener" href="' + waLink(msg) + '">Preguntar por WhatsApp</a></section>';
   },
   pay(){
