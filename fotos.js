@@ -75,3 +75,11 @@ const CASUAL_ITEMS = [
   ['M', 'Pantalón', 'Pantalón cargo café', 'cas-m-1']
 ];
 const casualItems = (sex, g) => CASUAL_ITEMS.filter(x => x[0] === sex && x[1] === g).map(x => [x[1], x[2], x[3]]);
+
+// Modelos de una misma prenda (mismo colegio y talla): nombre y color de la muestra de tela.
+// Se muestran como muestras para cambiar la foto sin salir de la prenda.
+const VARIANTS = {
+  'sc|CANGURO': [['Plomo', '#33363d'], ['Azul', '#0b1a6e'], ['Guindo', '#74101f']],
+  'sc|CHALECO': [['Azul', '#2b3346'], ['Guindo', '#8a2232']],
+  'cic|POLERA': [['Manga corta', '#1d2742'], ['Manga larga', '#1d2742']]
+};
