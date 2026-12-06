@@ -121,7 +121,8 @@ h2{margin:0;font:600 18px/1.1 var(--display);text-transform:uppercase;letter-spa
 .stage img{max-width:100%;max-height:100%;object-fit:contain;animation:enter 1.1s var(--ease) both,float 6s ease-in-out 1.1s infinite}
 .stage img.swap{animation:wipe .7s var(--ease) both,float 6s ease-in-out .7s infinite}
 .stage .none{font:700 120px/1 var(--display);color:var(--red)}
-.stage{margin-bottom:34px}.stage .tag{top:auto;bottom:-34px;right:16px}
+.stage{margin-bottom:34px}.stage .seg.look{position:absolute;left:12px;bottom:12px;z-index:4;width:auto;background:rgba(28,28,28,.6)}.stage .seg.look button{padding:9px 14px;font-size:14px}
+.stage .tag{top:auto;bottom:-34px;right:16px}
 @keyframes enter{from{transform:translateY(22px) scale(.95);opacity:.35;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
 @keyframes wipe{from{clip-path:inset(0 0 0 100%);transform:translateX(18px)}to{clip-path:inset(0);transform:none}}
 @keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(.6deg)}}
@@ -201,6 +202,7 @@ h2{margin:0;font:600 18px/1.1 var(--display);text-transform:uppercase;letter-spa
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="data.js"></script>
 <script src="fotos.js"></script>
+<script src="modelos.js"></script>
 <script>
 const WHATSAPP = '59171520501';
 const QR_TEXT = 'PfI95Zk0NjsJmr6+lzf/jTZfMzyJW+fsHJYNMHYSZcxqvEI1585zgOoqPDneCXsZM9KIaZbS7fvrrYhfS9RD4PtFxqNtSF2HxjDlz84XTWN/HqfNtnH6Baa4qVL2CZj3kahf5dDIJ1p+EE+Gn3Y7MnLCjg5d2lvSaWAo4WG87yB8olnuXpsBcUbUwwsk4MVxT/sq8f1WjRXL9HetdFw4OLIVdvkGYo+oJ1RuXCh9AVXKeZ6N9KItbcAef4gBPYi2S7XE2+qtqSSer3GKOecDrKfQUWPwPIjE9y/nrAuCO+Y7YQ9Ld/fZRZiCHr4633iYUaXq72nBUiLjuSa/Tb4BuQ==|36D40CC72CC80CFA2B6DFEAB';
@@ -227,11 +229,17 @@ const CASUAL = {
   M: [['Parte de arriba',['Chaqueta','Chamarra','Chaleco']],['Interior',['Polera','Polerón','Sudadera','Blusa']],['Parte inferior',['Pantalón']]]
 };
 const CASUAL_SIZES = [['Niño y niña',['4','6','8','10','12','14','16']],['Juvenil y adulto',['S','M','L','XL','XXL']]];
-const STEPS = {uni:['home','sex','schools','garments','sizes','item'], cas:['home','sex','cgarments','csizes','cresult']};
+const STEPS = {uni:['home','sex','schools','garments','sizes','item'], cas:['home','sex','cgarments','csizes','cresult','item']};
 
 const seen = {};
 const DB = ITEMS.map(r => { const k = r[3]+'|'+r[1]+'|'+r[4]+'|'+r[2]; seen[k] = (seen[k]||0)+1;
   return {code:r[0], g:r[1], size:r[2], school:r[3], sex:r[4], price:r[5], k, n:seen[k]}; });
+// Ropa casual: cada color y talla entra como una prenda más del catálogo (colegio 'cas')
+CAS_PRODUCTS.forEach(p => { NAMES[p.g] = p.name; p.sizes.forEach(sz => p.colors.forEach((c, x) => {
+  const k = 'cas|' + p.g + '|' + p.sex + '|' + sz; seen[k] = (seen[k]||0) + 1;
+  DB.push({code:'cas-' + p.g.toLowerCase().replace(/ /g,'-') + '-' + (x+1) + '-' + sz, g:p.g, size:sz, school:'cas', sex:p.sex,
+    price: typeof p.price === 'function' ? p.price(sz) : p.price, k, n:seen[k]}); })); });
+SNAME.cas = 'Ropa casual';
 const BYCODE = Object.fromEntries(DB.map(i => [i.code, i]));
 const COUNT = {}; DB.forEach(i => COUNT[i.school] = (COUNT[i.school]||0)+1);
 
@@ -243,8 +251,14 @@ const rank = g => { const x = ORDER.indexOf(g); return x < 0 ? 99 : x; };
 const srank = s => { const x = SIZE_ORDER.indexOf(s); return x < 0 ? 999 : x; };
 const go_ = p => "data-go='" + esc(JSON.stringify(p)) + "'";
 const waLink = msg => 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg);
-const photoFor = (school, g, sex, n) => { const k = school + '|' + g;
-  return PHOTOS[k + '|#' + n] || PHOTOS[k + '|' + sex] || (sex === 'U' && S.sex && PHOTOS[k + '|' + S.sex]) || PHOTOS[k] || null; };
+// Fotos: la de la prenda sola (PHOTOS) y, si existe, la de un niño o niña con el uniforme puesto (MODELOS, en modelos.js)
+const MOD = typeof MODELOS !== 'undefined' ? MODELOS : {};
+const photoKey = (school, g, sex, n) => { const k = school + '|' + g;
+  for (const c of [k + '|#' + n, k + '|' + sex, sex === 'U' && S.sex ? k + '|' + S.sex : null, k]) if (c && PHOTOS[c]) return c; return null; };
+const modelFor = (school, g, sex, n) => { const c = photoKey(school, g, sex, n); return c ? MOD[c + '@' + (sex === 'V' || sex === 'M' ? sex : (S.sex || 'V'))] || null : null; };
+const photoFor = (school, g, sex, n) => { const c = photoKey(school, g, sex, n); if (!c) return null;
+  return (!S.flat && modelFor(school, g, sex, n)) || PHOTOS[c]; };
+const itemModel = i => modelFor(i.school, i.g, i.sex, seen[i.k] > 1 ? i.n : 0);
 const itemPhoto = i => photoFor(i.school, i.g, i.sex, seen[i.k] > 1 ? i.n : 0);
 const measuresFor = i => { const sc = SCODE[i.school];
   const hit = MEDIDAS.find(m => m[0] === i.g && m[1] === i.size && m[2] === sc) || MEDIDAS.find(m => m[0] === i.g && m[1] === i.size && m[2] === '*');
@@ -264,20 +278,23 @@ try { cart = (JSON.parse(localStorage.getItem('su-pedido')) || []).filter(l => B
 const save = () => { try { localStorage.setItem('su-pedido', JSON.stringify(cart)); localStorage.setItem('su-nombre', buyer); } catch(e) {} };
 const pool = () => DB.filter(i => i.school === S.school && (i.sex === S.sex || i.sex === 'U'));
 const app = document.getElementById('app');
-function go(patch){ S = Object.assign({}, S, patch); render(); window.scrollTo({top:0}); }
+function go(patch){ S = Object.assign({}, S, {flat:false}, patch); render(); window.scrollTo({top:0}); }
 
 function trail(){
   if (S.view === 'home') return '';
   if (S.view === 'pay') return '<nav class="trail"><button class="back" ' + go_(S.prev || {view:'home'}) + '>' + ico.back + 'Seguir eligiendo</button></nav>';
   const t = [], add = (lb, p) => t.push('<button ' + go_(p) + '>' + esc(lb) + '</button>');
-  const steps = ['sex','schools','gallery','garments','sizes','item','cgarments','csizes','cresult'], now = steps.indexOf(S.view), past = v => now > steps.indexOf(v);
+  const steps = S.type === 'cas' ? ['sex','cgarments','csizes','cresult','item'] : ['sex','schools','gallery','garments','sizes','item'], now = steps.indexOf(S.view), past = v => now > steps.indexOf(v);
   add('Inicio', {view:'home'});
   add(S.type === 'uni' ? 'Uniformes' : 'Ropa casual', {view:'sex'});
   if (S.sex && now > 0) add(GNAME[S.sex], {view: S.type === 'uni' ? 'schools' : 'cgarments'});
   if (S.type === 'uni') {
     if (S.school && past('schools')) add(SNAME[S.school], {view: COUNT[S.school] ? 'garments' : 'gallery'});
     if (S.g && past('garments')) add(gname(S.g), {view:'sizes'});
-  } else if (S.cg && past('cgarments')) add(S.cg, {view:'csizes'});
+  } else {
+    if (S.cg && past('cgarments')) add(S.cg, {view:'csizes'});
+    if (S.size && past('csizes')) add('Talla ' + S.size, {view:'cresult'});
+  }
   return '<nav class="trail" aria-label="Pasos">' + t.join('') + '</nav>';
 }
 const head = (h, where) => '<h1>' + h + '</h1>' + (where ? '<p class="where">' + where + '</p>' : '');
@@ -355,7 +372,8 @@ const VIEWS = {
     const v = VARIANTS[i.school + '|' + i.g];
     const sizes = [...new Set(pool().filter(x => x.g === i.g).map(x => x.size))].sort((a,b) => srank(a) - srank(b));
     return '<div class="detail"><div class="stage">' + tagHTML(gname(i.g), SNAME[i.school] + ' · talla ' + i.size, i.price, 'swing') +
-      '<div class="frame">' + (f ? '<img id="hero" src="fotos/' + f + '.jpg" alt="' + esc(title(i)) + '">' : '<div class="none" aria-hidden="true">' + esc(gname(i.g).charAt(0)) + '</div>') + '</div></div>' +
+      '<div class="frame">' + (f ? '<img id="hero" src="fotos/' + f + '.jpg" alt="' + esc(title(i)) + '">' : '<div class="none" aria-hidden="true">' + esc(gname(i.g).charAt(0)) + '</div>') + '</div>' +
+      (itemModel(i) ? '<div class="seg look"><button data-flat="0" aria-pressed="' + !S.flat + '">Puesta</button><button data-flat="1" aria-pressed="' + !!S.flat + '">Sola</button></div>' : '') + '</div>' +
       '<div class="info">' + head(esc(gname(i.g)), SNAME[i.school] + ' · ' + ({V:'Varón',M:'Mujer',U:'Varón y mujer'}[i.sex])) +
       (sibs.length > 1 ? '<div class="group"><h2>' + (v && !/^Manga/.test(v[0][0]) ? 'Color' : 'Modelo') + '</h2><div class="swatches">' + sibs.map(x => {
           const vv = v && v[x.n-1]; return '<button class="swatch" data-variant="' + x.code + '" aria-pressed="' + (x.code === i.code) + '"><i style="--c:' + (vv ? vv[1] : '#d8d2c6') + '"></i>' + esc(vv ? vv[0] : 'Modelo ' + x.n) + '</button>'; }).join('') + '</div></div>' : '') +
@@ -370,14 +388,27 @@ const VIEWS = {
   },
   cgarments(){
     return head('¿Qué prenda?', 'Ropa casual · ' + GNAME[S.sex]) + CASUAL[S.sex].map(([lb, list]) =>
-      '<div class="group"><h2>' + lb + '</h2><div class="tiles">' + list.map(g => { const its = casualItems(S.sex, g);
-        return tile(its.length ? its[0][2] : null, g, its.length ? its.length + (its.length === 1 ? ' modelo' : ' modelos') : 'Consultar', go_({view:'csizes', cg:g, size:null})); }).join('') + '</div></div>').join('');
+      '<div class="group"><h2>' + lb + '</h2><div class="tiles">' + list.map(g => { const ps = casProducts(S.sex, g), its = casualItems(S.sex, g), nm = ps.length + its.length;
+        return tile(ps.length ? ps[0].colors[0][2] : its.length ? its[0][2] : null, g, nm ? nm + (nm === 1 ? ' modelo' : ' modelos') : 'Consultar', go_({view:'csizes', cg:g, size:null})); }).join('') + '</div></div>').join('');
   },
   csizes(){
+    const ps = casProducts(S.sex, S.cg);
+    if (ps.length) {
+      const sizes = [...new Set(ps.flatMap(p => p.sizes))].sort((a,b) => srank(a) - srank(b));
+      return head('¿Qué talla?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex]) + sizeLabels(sizes, s => ({view:'cresult', size:s}));
+    }
     return head('¿Qué talla?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex]) + CASUAL_SIZES.map(([lb, list]) =>
       '<div class="group"><h2>' + lb + '</h2><div class="sizes">' + list.map(s => '<button class="woven" aria-pressed="false" ' + go_({view:'cresult', size:s}) + '>' + s + '</button>').join('') + '</div></div>').join('');
   },
   cresult(){
+    const ps = casProducts(S.sex, S.cg).filter(p => p.sizes.includes(S.size));
+    if (ps.length) {
+      const lo = p => { const v = p.sizes.map(s => typeof p.price === 'function' ? p.price(s) : p.price); return Math.min(...v); };
+      return head('¿Qué modelo?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex] + ' · talla ' + esc(S.size)) +
+        '<div class="tiles">' + ps.map(p => tile(p.colors[0][2], p.name, p.colors.length + (p.colors.length === 1 ? ' color' : ' colores') + ' · Bs ' + (typeof p.price === 'function' ? p.price(S.size) : p.price),
+          go_({view:'item', school:'cas', g:p.g, code:'cas-' + p.g.toLowerCase().replace(/ /g,'-') + '-1-' + S.size, q:1}))).join('') + '</div>' +
+        '<p class="fine">Foto real de la prenda. Toca un modelo para ver sus colores y pedirlo.</p>';
+    }
     const its = casualItems(S.sex, S.cg);
     const ask = nm => 'Hola STAND UP, quiero ' + nm.toLowerCase() + ' (ropa casual) para ' + GNAME[S.sex].toLowerCase() + ', talla ' + S.size + '. ¿La tienen y a qué precio?';
     const msg = 'Hola STAND UP, busco ' + S.cg.toLowerCase() + ' (ropa casual) para ' + GNAME[S.sex].toLowerCase() + ', talla ' + S.size + '. ¿Qué modelos tienen?';
@@ -457,11 +488,12 @@ document.addEventListener('click', e => {
     }
     return go(p);
   }
+  if (b.dataset.flat) { S.flat = b.dataset.flat === '1'; return render(); }
   if (b.dataset.q) { S.q = Math.max(1, Math.min(99, S.q + Number(b.dataset.q))); document.getElementById('qty').textContent = S.q; return; }
   if (b.dataset.pay) { S.pay = b.dataset.pay; return render(); }
   if (b.dataset.add) {
     const l = cart.find(l => l.code === S.code); if (l) l.q += S.q; else cart.push({code:S.code, q:S.q}); save();
-    if (b.dataset.add === 'pay') return go({view:'pay', prev:Object.assign({}, S, {view:'garments', prev:null})});
+    if (b.dataset.add === 'pay') return go({view:'pay', prev:Object.assign({}, S, {view: S.school === 'cas' ? 'cresult' : 'garments', prev:null})});
     document.getElementById('cartn').textContent = cart.reduce((a,l) => a + l.q, 0); bumpBag();
     document.getElementById('toast').textContent = 'Listo, está en tu pedido. Puedes seguir eligiendo.'; return;
   }

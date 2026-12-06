@@ -83,3 +83,13 @@ const VARIANTS = {
   'sc|CHALECO': [['Azul', '#2b3346'], ['Guindo', '#8a2232']],
   'cic|POLERA': [['Manga corta', '#1d2742'], ['Manga larga', '#1d2742']]
 };
+
+// Ropa casual con precio, tallas y colores (fotos de la prenda sobre fondo de la tienda).
+// g: nombre interno · cat: menú (Chaqueta, Chamarra…) · sex: V, M o U (unisex) · colors: [nombre, color de muestra, foto]
+const CAS_PRODUCTS = []; // Ropa casual: se carga cuando estén las fotos con niños vestidos
+CAS_PRODUCTS.forEach(p => {
+  VARIANTS['cas|' + p.g] = p.colors.map(c => [c[0], c[1]]);
+  PHOTOS['cas|' + p.g] = p.colors[0][2];
+  p.colors.forEach((c, x) => { PHOTOS['cas|' + p.g + '|#' + (x + 1)] = c[2]; });
+});
+const casProducts = (sex, cat) => CAS_PRODUCTS.filter(p => (p.sex === sex || p.sex === 'U') && (!cat || p.cat === cat));
