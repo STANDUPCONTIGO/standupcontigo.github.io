@@ -69,12 +69,59 @@ function medidasAprox(g, size){
   return null;
 }
 
-// Ropa casual: [para (V/M), prenda como en el menú, nombre, foto]
+// Ropa casual sin precio cargado todavía: [para (V/M), prenda como en el menú, nombre, foto, fotos extra]
+// Las fotos nv-* llegaron por Drive (carpeta "Fotos de catálogo stand UP"); falta su nombre, precio y tallas.
 const CASUAL_ITEMS = [
   ['M', 'Chaqueta', 'Chaqueta de jean beige', 'cas-m-1'],
-  ['M', 'Pantalón', 'Pantalón cargo café', 'cas-m-1']
+  ['M', 'Pantalón', 'Pantalón cargo café', 'cas-m-1'],
+  // Niña
+  ['M', 'Blusa', 'Blusa floral celeste', 'nv-0002'],
+  ['M', 'Blusa', 'Blusa blanca manga globo', 'nv-0020'],
+  ['M', 'Blusa', 'Blusa rosada con moños', 'nv-0032', ['nv-0050']],
+  ['M', 'Blusa', 'Blusa rosada estampada', 'nv-0039'],
+  ['M', 'Polera', 'Polera rosada con capibara', 'nv-0021'],
+  ['M', 'Polera', 'Polera celeste manga larga', 'nv-0015'],
+  ['M', 'Sudadera', 'Sudadera rosada', 'nv-0010'],
+  ['M', 'Sudadera', 'Sudadera crema con estrella', 'nv-0022'],
+  ['M', 'Sudadera', 'Sudadera verde con estrella', 'nv-0042'],
+  ['M', 'Sudadera', 'Sudadera crema', 'nv-0029'],
+  ['M', 'Sudadera', 'Sudadera rosada de Minnie', 'nv-0037'],
+  ['M', 'Sudadera', 'Sudadera plomo con muñecas', 'nv-0043'],
+  ['M', 'Camisa', 'Camisa a cuadros lila', 'nv-0009'],
+  ['M', 'Camisa', 'Camisa a cuadros morada', 'nv-0033'],
+  ['M', 'Chaqueta', 'Camisaco verde menta', 'nv-0006'],
+  ['M', 'Chaqueta', 'Chaqueta floral', 'nv-0013'],
+  ['M', 'Chaqueta', 'Chaqueta rosada', 'nv-0036'],
+  ['M', 'Chaleco', 'Chaleco negro acolchado', 'nv-0008'],
+  ['M', 'Pantalón', 'Jardinero rosado', 'nv-0046'],
+  // Niño
+  ['V', 'Polera', 'Polera beige', 'nv-0003'],
+  ['V', 'Polera', 'Polera azul doble manga', 'nv-0004'],
+  ['V', 'Polera', 'Polera manga larga plomo y azul', 'nv-0026'],
+  ['V', 'Polera', 'Polera manga larga negra y plomo', 'nv-0028'],
+  ['V', 'Polera', 'Polera manga larga blanca y negra', 'nv-0035'],
+  ['V', 'Polera', 'Polera manga larga beige', 'nv-0049', ['nv-0038']],
+  ['V', 'Polerón', 'Polerón guindo con capucha', 'nv-0005'],
+  ['V', 'Polerón', 'Polerón negro con capucha', 'nv-0018'],
+  ['V', 'Polerón', 'Polerón rojo con orejitas', 'nv-0027'],
+  ['V', 'Sudadera', 'Sudadera plomo', 'nv-0007'],
+  ['V', 'Sudadera', 'Sudadera azul', 'nv-0014'],
+  ['V', 'Sudadera', 'Sudadera plomo con jeep', 'nv-0041', ['nv-0023']],
+  ['V', 'Sudadera', 'Sudadera crema', 'nv-0025'],
+  ['V', 'Sudadera', 'Sudadera verde', 'nv-0031'],
+  ['V', 'Sudadera', 'Sudadera roja con dinosaurios', 'nv-0040', ['nv-0048']],
+  ['V', 'Sudadera', 'Sudadera celeste', 'nv-0051'],
+  ['V', 'Camisa', 'Camisa de jean', 'nv-0016'],
+  ['V', 'Camisa', 'Camisa a cuadros roja', 'nv-0017'],
+  ['V', 'Chaqueta', 'Camisaco beige', 'nv-0024', ['nv-0012']],
+  ['V', 'Chaqueta', 'Camisaco beige con bolsillos', 'nv-0030'],
+  ['V', 'Chaqueta', 'Chaqueta a cuadros con chiporro', 'nv-0019'],
+  ['V', 'Chaqueta', 'Chaqueta a cuadros verde con chiporro', 'nv-0044', ['nv-0034']],
+  ['V', 'Chaqueta', 'Chaqueta a cuadros plomo con chiporro', 'nv-0047'],
+  ['V', 'Chamarra', 'Chamarra verde militar', 'nv-0045'],
+  ['V', 'Chaleco', 'Chaleco café acolchado', 'nv-0011']
 ];
-const casualItems = (sex, g) => CASUAL_ITEMS.filter(x => x[0] === sex && x[1] === g).map(x => [x[1], x[2], x[3]]);
+const casualItems = (sex, g) => CASUAL_ITEMS.filter(x => x[0] === sex && x[1] === g).map(x => [x[1], x[2], x[3], x[4] || []]);
 
 // Modelos de una misma prenda (mismo colegio y talla): nombre y color de la muestra de tela.
 // Se muestran como muestras para cambiar la foto sin salir de la prenda.

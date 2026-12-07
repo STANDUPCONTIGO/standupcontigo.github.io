@@ -226,7 +226,7 @@ const SIZE_GROUPS = [
 const SIZE_ORDER = SIZE_GROUPS.flatMap(g => g[1]);
 const CASUAL = {
   V: [['Parte de arriba',['Chaqueta','Chamarra','Chaleco']],['Interior',['Polera','Polerón','Sudadera','Camisa']],['Parte inferior',['Pantalón']]],
-  M: [['Parte de arriba',['Chaqueta','Chamarra','Chaleco']],['Interior',['Polera','Polerón','Sudadera','Blusa']],['Parte inferior',['Pantalón']]]
+  M: [['Parte de arriba',['Chaqueta','Chamarra','Chaleco']],['Interior',['Polera','Polerón','Sudadera','Blusa','Camisa']],['Parte inferior',['Pantalón']]]
 };
 const CASUAL_SIZES = [['Niño y niña',['4','6','8','10','12','14','16']],['Juvenil y adulto',['S','M','L','XL','XXL']]];
 const STEPS = {uni:['home','sex','schools','garments','sizes','item'], cas:['home','sex','cgarments','csizes','cresult','item']};
@@ -293,7 +293,7 @@ function trail(){
     if (S.g && past('garments')) add(gname(S.g), {view:'sizes'});
   } else {
     if (S.cg && past('cgarments')) add(S.cg, {view:'csizes'});
-    if (S.size && past('csizes')) add('Talla ' + S.size, {view:'cresult'});
+    if (S.size && past('csizes')) add('Talla ' + S.size, {view:'cresult', ci:null});
   }
   return '<nav class="trail" aria-label="Pasos">' + t.join('') + '</nav>';
 }
@@ -389,32 +389,33 @@ const VIEWS = {
   cgarments(){
     return head('¿Qué prenda?', 'Ropa casual · ' + GNAME[S.sex]) + CASUAL[S.sex].map(([lb, list]) =>
       '<div class="group"><h2>' + lb + '</h2><div class="tiles">' + list.map(g => { const ps = casProducts(S.sex, g), its = casualItems(S.sex, g), nm = ps.length + its.length;
-        return tile(ps.length ? ps[0].colors[0][2] : its.length ? its[0][2] : null, g, nm ? nm + (nm === 1 ? ' modelo' : ' modelos') : 'Consultar', go_({view:'csizes', cg:g, size:null})); }).join('') + '</div></div>').join('');
+        return tile(ps.length ? ps[0].colors[0][2] : its.length ? its[0][2] : null, g, nm ? nm + (nm === 1 ? ' modelo' : ' modelos') : 'Consultar', go_({view:'csizes', cg:g, size:null, ci:null})); }).join('') + '</div></div>').join('');
   },
   csizes(){
     const ps = casProducts(S.sex, S.cg);
     if (ps.length) {
       const sizes = [...new Set(ps.flatMap(p => p.sizes))].sort((a,b) => srank(a) - srank(b));
-      return head('¿Qué talla?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex]) + sizeLabels(sizes, s => ({view:'cresult', size:s}));
+      return head('¿Qué talla?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex]) + sizeLabels(sizes, s => ({view:'cresult', size:s, ci:null}));
     }
     return head('¿Qué talla?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex]) + CASUAL_SIZES.map(([lb, list]) =>
-      '<div class="group"><h2>' + lb + '</h2><div class="sizes">' + list.map(s => '<button class="woven" aria-pressed="false" ' + go_({view:'cresult', size:s}) + '>' + s + '</button>').join('') + '</div></div>').join('');
+      '<div class="group"><h2>' + lb + '</h2><div class="sizes">' + list.map(s => '<button class="woven" aria-pressed="false" ' + go_({view:'cresult', size:s, ci:null}) + '>' + s + '</button>').join('') + '</div></div>').join('');
   },
   cresult(){
     const ps = casProducts(S.sex, S.cg).filter(p => p.sizes.includes(S.size));
-    if (ps.length) {
-      const lo = p => { const v = p.sizes.map(s => typeof p.price === 'function' ? p.price(s) : p.price); return Math.min(...v); };
+    const its = casualItems(S.sex, S.cg);
+    if ((ps.length || its.length > 1) && S.ci == null) {
       return head('¿Qué modelo?', 'Ropa casual · ' + esc(S.cg) + ' · ' + GNAME[S.sex] + ' · talla ' + esc(S.size)) +
         '<div class="tiles">' + ps.map(p => tile(p.colors[0][2], p.name, p.colors.length + (p.colors.length === 1 ? ' color' : ' colores') + ' · Bs ' + (typeof p.price === 'function' ? p.price(S.size) : p.price),
-          go_({view:'item', school:'cas', g:p.g, code:'cas-' + p.g.toLowerCase().replace(/ /g,'-') + '-1-' + S.size, q:1}))).join('') + '</div>' +
-        '<p class="fine">Foto real de la prenda. Toca un modelo para ver sus colores y pedirlo.</p>';
+          go_({view:'item', school:'cas', g:p.g, code:'cas-' + p.g.toLowerCase().replace(/ /g,'-') + '-1-' + S.size, q:1}))).join('') +
+        its.map(([, nm, f], x) => tile(f, nm, 'Precio por confirmar', go_({ci:x}))).join('') + '</div>' +
+        '<p class="fine">Toca un modelo para verlo. Los que dicen “precio por confirmar” te los confirmamos por WhatsApp.</p>';
     }
-    const its = casualItems(S.sex, S.cg);
     const ask = nm => 'Hola STAND UP, quiero ' + nm.toLowerCase() + ' (ropa casual) para ' + GNAME[S.sex].toLowerCase() + ', talla ' + S.size + '. ¿La tienen y a qué precio?';
     const msg = 'Hola STAND UP, busco ' + S.cg.toLowerCase() + ' (ropa casual) para ' + GNAME[S.sex].toLowerCase() + ', talla ' + S.size + '. ¿Qué modelos tienen?';
     if (its.length) {
-      const [, nm, f] = its[0];
-      return '<div class="detail"><div class="stage">' + tagHTML(S.cg, 'Talla ' + S.size, null, 'swing') + '<div class="frame"><img id="hero" src="fotos/' + f + '.jpg" alt="' + esc(nm) + '"></div></div>' +
+      const [, nm, f, more] = its[Math.min(S.ci || 0, its.length - 1)], pics = [f].concat(more);
+      return '<div class="detail"><div class="stage">' + tagHTML(S.cg, 'Talla ' + S.size, null, 'swing') + '<div class="frame"><img id="hero" src="fotos/' + f + '.jpg" alt="' + esc(nm) + '"></div>' +
+        (pics.length > 1 ? '<div class="seg look">' + pics.map((p, x) => '<button data-photo="' + p + '" aria-pressed="' + (x === 0) + '">Foto ' + (x + 1) + '</button>').join('') + '</div>' : '') + '</div>' +
         '<div class="info">' + head(esc(nm), 'Ropa casual · ' + GNAME[S.sex] + ' · talla ' + esc(S.size)) +
         '<p class="lead">Te confirmamos el precio y si tenemos tu talla por WhatsApp.</p>' +
         '<a class="btn wa block" target="_blank" rel="noopener" href="' + waLink(ask(nm)) + '">' + ico.wa + 'Consultar esta prenda</a>' +
@@ -488,6 +489,8 @@ document.addEventListener('click', e => {
     }
     return go(p);
   }
+  if (b.dataset.photo) { const img = document.getElementById('hero'); if (img) img.src = 'fotos/' + b.dataset.photo + '.jpg';
+    document.querySelectorAll('[data-photo]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
   if (b.dataset.flat) { S.flat = b.dataset.flat === '1'; return render(); }
   if (b.dataset.q) { S.q = Math.max(1, Math.min(99, S.q + Number(b.dataset.q))); document.getElementById('qty').textContent = S.q; return; }
   if (b.dataset.pay) { S.pay = b.dataset.pay; return render(); }
